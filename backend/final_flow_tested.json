@@ -1,0 +1,352 @@
+{
+  "name": "My workflow 2",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "regsignal",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "66e4e967-5626-4a52-9498-ad6c86d8678a",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -416,
+        208
+      ],
+      "webhookId": "c617e0b5-c2aa-4b21-bcfe-79ea1620f590"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body;\nconst idea = body.idea || '';\nconst regulatoryContext = body.regulatoryContext || '';\nif (!idea.trim()) throw new Error('No idea provided');\nreturn [{ json: { idea: idea.trim(), regulatoryContext: regulatoryContext.trim() } }];"
+      },
+      "id": "2a5900d1-d48b-4c4a-8295-c2216cfd60f7",
+      "name": "Extract Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -224,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nfunction parseAgent(item) {\n  try {\n    // Handle native Anthropic node response format\n    const content = item.json.content;\n    if (content && Array.isArray(content)) {\n      const text = content[0].text;\n      const clean = text.replace(/```json\\n?/g, '').replace(/```\\n?/g, '').trim();\n      return JSON.parse(clean);\n    }\n    // Already parsed object\n    return item.json;\n  } catch(e) {\n    return { error: e.message };\n  }\n}\n\n// Works with 1, 2, or 3 agents\nconst agent1 = items[0] ? parseAgent(items[0]) : {};\nconst agent2 = items[1] ? parseAgent(items[1]) : {};\nconst agent3 = items[2] ? parseAgent(items[2]) : {};\n\nreturn [{ json: { agent1, agent2, agent3 } }];"
+      },
+      "id": "ac01555d-e71c-42a5-8d22-ef7d7330a532",
+      "name": "Merge Agent Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        352,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Access-Control-Allow-Origin",
+                "value": "*"
+              },
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "id": "ccd4f569-25c9-4923-beec-4e53e07c8c01",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        864,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "claude-sonnet-4-6",
+          "mode": "list",
+          "cachedResultName": "claude-sonnet-4-6"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "You are a deep-tech domain classifier. Extract structured information from a technology idea. Return ONLY valid JSON, no markdown, no explanation.",
+              "role": "assistant"
+            },
+            {
+              "content": "=Extract domain and keywords from this deep-tech idea: {{ $json.idea }}\n\nReturn ONLY this JSON:\n{\"domain\":\"string\",\"sub_domain\":\"string\",\"keywords\":[\"k1\",\"k2\",\"k3\"],\"technology_type\":\"string\",\"maturity_guess\":\"early/mid/late\",\"one_liner\":\"string\"}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.anthropic",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        16
+      ],
+      "id": "2c20b231-908d-4baf-8efa-87dd1025f5a5",
+      "name": "Message a model",
+      "credentials": {
+        "anthropicApi": {
+          "id": "GbHvAcwGFyznFoI7",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "claude-sonnet-4-6",
+          "mode": "list",
+          "cachedResultName": "claude-sonnet-4-6"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "You are a scientific literature analyst specialising in deep tech. Your job is to identify the most relevant academic papers for a given technology idea. Return ONLY valid JSON, no markdown, no explanation."
+            },
+            {
+              "content": "=Find 3 relevant academic papers for this deep-tech idea: {{ $json.idea }}\n\nReturn ONLY this JSON:\n{\n  \"papers\": [\n    {\n      \"citation\": \"Author et al. YEAR — Title\",\n      \"relevance\": \"why this paper matters\",\n      \"finding\": \"key finding in one sentence\",\n      \"trl_signal\": \"what TRL level this implies\"\n    }\n  ],\n  \"overall_viability\": \"Supported/Partial/Weak/No evidence\",\n  \"trl_estimate\": \"TRL X — label\",\n  \"viability_note\": \"one sentence summary\"\n}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.anthropic",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        272
+      ],
+      "id": "4d451801-49f1-40cf-8f5d-d33aaf4357d0",
+      "name": "Message a model1",
+      "credentials": {
+        "anthropicApi": {
+          "id": "GbHvAcwGFyznFoI7",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "claude-sonnet-4-6",
+          "mode": "list",
+          "cachedResultName": "claude-sonnet-4-6"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "You are a regulatory landscape analyst using the Vector 5 framework. Score the regulatory environment using squeezed-state encoding (mu, sigma) per sub-indicator. Tier 1 enacted law sigma 0.05-0.10, Tier 2 draft legislation 0.10-0.20, Tier 3 policy direction 0.20-0.35, Tier 4 emerging signals 0.35-0.50, Tier 5 weak signals 0.50-0.70. Constraints and enablers are distinct — track separately. Return ONLY valid JSON, no markdown, no explanation.",
+              "role": "assistant"
+            },
+            {
+              "content": "=Score the regulatory landscape for this deep-tech idea: {{ $json.idea }}\n\nReturn ONLY this JSON:\n{\n  \"regulations\": [\n    {\n      \"name\": \"string\",\n      \"jurisdiction\": \"EU/US/Global\",\n      \"year\": \"string\",\n      \"type\": \"constraint/enabler\",\n      \"tier\": \"Tier X\",\n      \"impact\": \"one sentence\"\n    }\n  ],\n  \"scores\": {\n    \"certification\": {\"mu\": 0.0, \"sigma\": 0.0, \"tier\": \"Tier X\", \"note\": \"string\"},\n    \"policy_alignment\": {\"mu\": 0.0, \"sigma\": 0.0, \"tier\": \"Tier X\", \"note\": \"string\"},\n    \"trajectory\": {\"mu\": 0.0, \"sigma\": 0.0, \"tier\": \"Tier X\", \"note\": \"string\"},\n    \"risk_profile\": {\"mu\": 0.0, \"sigma\": 0.0, \"tier\": \"Tier X\", \"note\": \"string\"},\n    \"framework_readiness\": {\"mu\": 0.0, \"sigma\": 0.0, \"tier\": \"Tier X\", \"note\": \"string\"}\n  },\n  \"overall_mu\": 0.0,\n  \"overall_sigma\": 0.0,\n  \"tailwind_strength\": \"Strong/Moderate/Weak/Headwind\",\n  \"key_risk\": \"biggest regulatory risk in one sentence\"\n}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.anthropic",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        496
+      ],
+      "id": "3d91478b-2d9a-40ec-acb4-3e07bfa78a57",
+      "name": "Message a model2",
+      "credentials": {
+        "anthropicApi": {
+          "id": "GbHvAcwGFyznFoI7",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "claude-sonnet-4-6",
+          "mode": "list",
+          "cachedResultName": "claude-sonnet-4-6"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Three specialist agents have analysed a deep-tech idea. Synthesise their findings into a final investment signal.",
+              "role": "assistant"
+            },
+            {
+              "content": "=\nAGENT 1 — IDEA PARSER:\n{{ JSON.stringify($json.agent1) }}\n\nAGENT 2 — PAPER RETRIEVER:\n{{ JSON.stringify($json.agent2) }}\n\nAGENT 3 — REG MATCHER:\n{{ JSON.stringify($json.agent3) }}\n\nReturn ONLY this JSON with short single-line string values:\n{\n  \"domain\": \"string\",\n  \"one_liner\": \"string\",\n  \"papers\": [\"paper1\", \"paper2\", \"paper3\"],\n  \"regulations\": [\"reg1\", \"reg2\", \"reg3\"],\n  \"viability\": \"string\",\n  \"trl\": \"string\",\n  \"tailwind\": \"string\",\n  \"signal\": \"string\",\n  \"verdict\": \"string\",\n  \"verdict_sub\": \"string\",\n  \"overall_mu\": 0.0,\n  \"overall_sigma\": 0.0,\n  \"confidence\": \"High/Medium/Low\"\n}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.anthropic",
+      "typeVersion": 1,
+      "position": [
+        464,
+        496
+      ],
+      "id": "f1074e83-7e89-4e6e-91c1-bcfb311c1f80",
+      "name": "Message a model3",
+      "credentials": {
+        "anthropicApi": {
+          "id": "GbHvAcwGFyznFoI7",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = $input.first().json.content[0].text;\n\nconst start = text.indexOf('{');\nconst end = text.lastIndexOf('}');\nconst clean = text.substring(start, end + 1);\n\n// Fix common Claude JSON issues\nconst fixed = clean\n  .replace(/[\\u0000-\\u001F\\u007F-\\u009F]/g, ' ')  // remove control chars\n  .replace(/\\n/g, '\\\\n')                            // escape newlines\n  .replace(/\\r/g, '')                               // remove carriage returns\n  .replace(/\\\\n\\\\n/g, '\\\\n')                        // clean double newlines\n  .replace(/([^\\\\])\"/g, '$1\\\\\"')                    // this won't work - use eval instead\n  ;\n\n// Safest approach - use a relaxed parser\nlet parsed;\ntry {\n  parsed = JSON.parse(clean);\n} catch(e1) {\n  try {\n    // Try fixing by removing literal newlines inside strings\n    const fixed2 = clean.replace(/(?<=\":.*)\\n(?=.*\")/g, ' ');\n    parsed = JSON.parse(fixed2);\n  } catch(e2) {\n    // Last resort - extract key fields manually\n    const domain = clean.match(/\"domain\"\\s*:\\s*\"([^\"]+)\"/)?.[1] || 'Unknown';\n    const verdict = clean.match(/\"verdict\"\\s*:\\s*\"([^\"]+)\"/)?.[1] || 'Analysis complete';\n    const signal = clean.match(/\"signal\"\\s*:\\s*\"([^\"]+)\"/)?.[1] || 'Medium';\n    const trl = clean.match(/\"trl\"\\s*:\\s*\"([^\"]+)\"/)?.[1] || 'Unknown';\n    const viability = clean.match(/\"viability\"\\s*:\\s*\"([^\"]+)\"/)?.[1] || 'Supported';\n    const tailwind = clean.match(/\"tailwind\"\\s*:\\s*\"([^\"]+)\"/)?.[1] || 'Moderate';\n    \n    parsed = { domain, verdict, signal, trl, viability, tailwind, raw: clean.substring(0, 500) };\n  }\n}\n\nreturn [{ json: parsed }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        624,
+        144
+      ],
+      "id": "903f69d9-299c-4772-bed9-36a7be0bd8a3",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Extract Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Input": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Message a model1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Message a model2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Agent Results": {
+      "main": [
+        [
+          {
+            "node": "Message a model3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond to Webhook": {
+      "main": [
+        []
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Merge Agent Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model1": {
+      "main": [
+        [
+          {
+            "node": "Merge Agent Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model2": {
+      "main": [
+        [
+          {
+            "node": "Merge Agent Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model3": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "c72d643c-efb1-4506-aebe-a191a1a92220",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f55f659bb0327c7b04a22038dba5ac8e38dc68b0cae5c46bea865fa38924d40c"
+  },
+  "id": "d6BkSlczyudBug8i",
+  "tags": []
+}
