@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RegSignal — Deep-Tech Investment Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: #0A0A0F;
+      color: #F1F5F9;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+    #root { min-height: 100vh; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #0A0A0F; }
+    ::-webkit-scrollbar-thumb { background: #1E1E2E; border-radius: 3px; }
+
+    @keyframes fadeIn  { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes fadeUp  { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes slideInLeft { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes pulse-blue { 0%, 100% { box-shadow: 0 0 0 0 rgba(59,130,246,0.5); } 50% { box-shadow: 0 0 0 7px rgba(59,130,246,0); } }
+    @keyframes pulse-dot  { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    .screen-enter { animation: fadeIn 0.38s ease both; }
+    .card { background: #12121A; border: 1px solid #1E1E2E; border-radius: 12px; }
+    .result-card { animation: fadeUp 0.5s ease both; }
+
+    textarea {
+      background: transparent; border: none; outline: none; resize: none;
+      color: #F1F5F9; font-family: 'Inter', sans-serif; font-size: 15px;
+      line-height: 1.65; width: 100%;
+    }
+    textarea::placeholder { color: rgba(148,163,184,0.55); }
+
+    button { cursor: pointer; font-family: 'Inter', sans-serif; border: none; outline: none; }
+    button:focus-visible { outline: 2px solid #3B82F6; outline-offset: 2px; }
+
+    .btn-analyse {
+      background: #3B82F6; color: #fff; font-size: 16px; font-weight: 600;
+      padding: 14px 24px; border-radius: 12px; width: 100%;
+      transition: background 0.18s, box-shadow 0.18s, transform 0.12s;
+      box-shadow: 0 0 22px rgba(59,130,246,0.38), 0 0 55px rgba(59,130,246,0.1);
+    }
+    .btn-analyse:hover:not(:disabled) {
+      background: #2563EB;
+      box-shadow: 0 0 32px rgba(59,130,246,0.58), 0 0 75px rgba(59,130,246,0.2);
+      transform: translateY(-1px);
+    }
+    .btn-analyse:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-ghost {
+      background: transparent; border: 1px solid #1E1E2E; border-radius: 12px;
+      color: #94A3B8; font-size: 14px; font-weight: 500; padding: 11px 18px;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .btn-ghost:hover { border-color: #3B82F6; color: #3B82F6; }
+
+    .btn-pitch {
+      background: #3B82F6; border-radius: 12px; color: #fff;
+      font-size: 14px; font-weight: 600; padding: 11px 20px;
+      transition: background 0.15s, box-shadow 0.15s;
+      box-shadow: 0 0 16px rgba(59,130,246,0.28);
+    }
+    .btn-pitch:hover { background: #2563EB; }
+
+    .chip {
+      background: #12121A; border: 1px solid #1E1E2E; border-radius: 8px;
+      color: #94A3B8; font-size: 13px; font-weight: 500; padding: 6px 13px;
+      transition: border-color 0.15s, color 0.15s, background 0.15s; white-space: nowrap;
+    }
+    .chip:hover { border-color: #3B82F6; color: #3B82F6; background: rgba(59,130,246,0.07); }
+
+    .papers-row {
+      display: flex; gap: 12px; overflow-x: auto; padding-bottom: 6px;
+      scrollbar-width: thin; scrollbar-color: #1E1E2E transparent;
+    }
+    .papers-row::-webkit-scrollbar { height: 4px; }
+    .papers-row::-webkit-scrollbar-thumb { background: #1E1E2E; border-radius: 2px; }
+
+    .stage-row { transition: opacity 0.3s ease; }
+    .stage-pending { opacity: 0.4; }
+    .stage-active  { opacity: 1; }
+    .stage-done    { opacity: 1; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+const C = {
+  bg:'#0A0A0F', card:'#12121A', border:'#1E1E2E',
+  blue:'#3B82F6', green:'#10B981', amber:'#F59E0B',
+  purple:'#8B5CF6', red:'#EF4444', text:'#F1F5F9', muted:'#94A3B8',
+};
+
+const EXAMPLES = ['Direct air capture using solid sorbents', 'Green hydrogen via electrolysis', 'Solid-state batteries'];
+
+const STAGES = [
+  { icon:'🧠', label:'Idea Parser',        sub:'extracting domain and keywords'        },
+  { icon:'📄', label:'Paper Retriever',    sub:'searching scientific literature'        },
+  { icon:'⚖️', label:'Regulation Matcher', sub:'scoring Vector 5 regulatory landscape' },
+  { icon:'✨', label:'Insight Generator',  sub:'synthesising investment signal'         },
+];
+
+/* ── Safe field extractor — never returns undefined ── */
+const safe = (v, fallback = '') => (v !== undefined && v !== null) ? v : fallback;
+const safeArr = (v) => Array.isArray(v) ? v : (v ? [String(v)] : []);
+const safeNum = (v, fallback = 0) => (typeof v === 'number' && !isNaN(v)) ? v : fallback;
+
+/* ── Parse API response robustly ── */
+const parseResponse = (text) => {
+  // Strip leading = if present (n8n artifact)
+  const stripped = text.trim().replace(/^=+/, '');
+  // Find first { or [
+  const start = stripped.search(/[{[]/);
+  if (start === -1) throw new Error('No JSON found in response');
+  let parsed = JSON.parse(stripped.slice(start));
+  // Unwrap array if needed
+  if (Array.isArray(parsed)) parsed = parsed[0];
+  return parsed;
+};
+
+const Logo = () => (
+  <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+    <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+      <path d="M13 2L4 13h7l-2 7 9-11h-7l2-7z"
+        fill={C.blue} stroke={C.blue} strokeWidth="1.2"
+        strokeLinejoin="round" strokeLinecap="round"/>
+    </svg>
+    <span style={{ color:C.blue, fontWeight:700, fontSize:18, letterSpacing:'-0.025em' }}>RegSignal</span>
+  </div>
+);
+
+const Gauge = ({ value }) => {
+  const r = 27;
+  const cx = 2 * Math.PI * r;
+  const clamped = Math.min(Math.max(safeNum(value, 0.5), 0), 1);
+  const color = clamped >= 0.7 ? C.green : clamped >= 0.4 ? C.amber : C.red;
+  return (
+    <svg width="70" height="70" viewBox="0 0 70 70" style={{ display:'block' }}>
+      <circle cx="35" cy="35" r={r} fill="none" stroke={C.border} strokeWidth="5"/>
+      <circle cx="35" cy="35" r={r} fill="none" stroke={color} strokeWidth="5"
+        strokeDasharray={cx} strokeDashoffset={cx - clamped * cx}
+        strokeLinecap="round" transform="rotate(-90 35 35)"
+        style={{ transition:'stroke-dashoffset 1.1s ease' }}/>
+      <text x="35" y="36" textAnchor="middle" fill={C.text} fontSize="13" fontWeight="700" fontFamily="Inter,sans-serif">
+        {Math.round(clamped * 100)}%
+      </text>
+      <text x="35" y="49" textAnchor="middle" fill={C.muted} fontSize="10" fontFamily="Inter,sans-serif">
+        μ={clamped.toFixed(2)}
+      </text>
+    </svg>
+  );
+};
+
+const TRLBar = ({ trl }) => {
+  const n = Math.min(Math.max(safeNum(trl, 5), 1), 9);
+  return (
+    <div>
+      <div style={{ background:C.border, borderRadius:4, height:6, overflow:'hidden' }}>
+        <div style={{ width:`${(n/9)*100}%`, height:'100%', background:C.blue, borderRadius:4, transition:'width 1.1s ease' }}/>
+      </div>
+      <div style={{ display:'flex', justifyContent:'space-between', marginTop:5 }}>
+        <span style={{ fontSize:11, color:C.muted }}>TRL 1</span>
+        <span style={{ fontSize:11, color:C.muted }}>TRL 9</span>
+      </div>
+    </div>
+  );
+};
+
+const Dot = ({ status }) => {
+  if (status === 'done') return (
+    <div style={{ width:24, height:24, borderRadius:'50%', flexShrink:0,
+      background:'rgba(16,185,129,0.12)', border:`1.5px solid ${C.green}`,
+      display:'flex', alignItems:'center', justifyContent:'center' }}>
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+        <path d="M2 6l3 3 5-5" stroke={C.green} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
+      </svg>
+    </div>
+  );
+  if (status === 'active') return (
+    <div style={{ width:24, height:24, borderRadius:'50%', flexShrink:0,
+      background:'rgba(59,130,246,0.12)', border:`1.5px solid ${C.blue}`,
+      display:'flex', alignItems:'center', justifyContent:'center',
+      animation:'pulse-blue 1.3s ease infinite' }}>
+      <div style={{ width:8, height:8, borderRadius:'50%', background:C.blue, animation:'pulse-dot 1.3s ease infinite' }}/>
+    </div>
+  );
+  return (
+    <div style={{ width:24, height:24, borderRadius:'50%', flexShrink:0,
+      background:'rgba(148,163,184,0.07)', border:'1.5px solid #2A2A3A' }}/>
+  );
+};
+
+/* ── Landing ── */
+const Landing = ({ onSubmit }) => {
+  const [idea, setIdea] = useState('');
+  const submit = () => { if (idea.trim()) onSubmit(idea.trim()); };
+  return (
+    <div className="screen-enter" style={{ minHeight:'100vh', display:'flex', flexDirection:'column', padding:'24px' }}>
+      <div><Logo /></div>
+      <div style={{ flex:1, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', padding:'48px 0' }}>
+        <div style={{ width:'100%', maxWidth:660 }}>
+          <h1 style={{ fontSize:'clamp(34px,5.5vw,48px)', fontWeight:800, color:C.text, lineHeight:1.08,
+            letterSpacing:'-0.032em', textAlign:'center', marginBottom:18, animation:'fadeUp 0.5s ease both' }}>
+            Is this deep-tech idea<br />inevitable?
+          </h1>
+          <p style={{ color:C.muted, fontSize:16, lineHeight:1.65, textAlign:'center', maxWidth:510, margin:'0 auto 40px',
+            animation:'fadeUp 0.5s 0.09s ease both' }}>
+            We check scientific validity&nbsp;+&nbsp;regulatory tailwind to find technologies regulation will force into existence.
+          </p>
+          <div className="card" style={{ padding:20, animation:'fadeUp 0.5s 0.18s ease both' }}>
+            <textarea rows={3} value={idea} onChange={e => setIdea(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) submit(); }}
+              placeholder="Describe a deep-tech idea e.g. Direct air capture using solid sorbents"
+              style={{ marginBottom:16 }}/>
+            <div style={{ display:'flex', gap:8, flexWrap:'wrap', marginBottom:20 }}>
+              {EXAMPLES.map(ex => (
+                <button key={ex} className="chip" onClick={() => setIdea(ex)}>{ex}</button>
+              ))}
+            </div>
+            <button className="btn-analyse" onClick={submit} disabled={!idea.trim()}>Analyse Idea →</button>
+          </div>
+          <p style={{ color:'#374151', fontSize:12, textAlign:'center', marginTop:16, animation:'fadeUp 0.5s 0.28s ease both' }}>
+            Powered by 3 parallel AI agents + Vector 5 regulatory framework
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ── Loading ── */
+const Loading = ({ idea, onDone }) => {
+  const [statuses, setStatuses] = useState(['pending','pending','pending','pending']);
+  const stage3Active = useRef(false);
+  const apiData = useRef(null);
+
+  useEffect(() => {
+    const timers = [];
+    const activate = (i) => {
+      setStatuses(prev => {
+        const next = [...prev];
+        if (i > 0) next[i-1] = 'done';
+        next[i] = 'active';
+        return next;
+      });
+      if (i === 3) stage3Active.current = true;
+    };
+    timers.push(setTimeout(() => activate(0),    0));
+    timers.push(setTimeout(() => activate(1),  800));
+    timers.push(setTimeout(() => activate(2), 1600));
+    timers.push(setTimeout(() => activate(3), 2400));
+    return () => timers.forEach(clearTimeout);
+  }, []);
+
+  useEffect(() => {
+    let dead = false;
+    const call = async () => {
+      try {
+        const res = await fetch('http://65.2.30.243:5678/webhook/regsignal', {
+          method:'POST',
+          headers:{ 'Content-Type':'application/json' },
+          body: JSON.stringify({ idea }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const text = await res.text();
+        const data = parseResponse(text);
+        if (!dead) apiData.current = data;
+      } catch(err) {
+        if (!dead) apiData.current = { _error: err.message };
+      }
+      const tryFinish = () => {
+        if (stage3Active.current) {
+          setStatuses(['done','done','done','done']);
+          setTimeout(() => { if (!dead) onDone(apiData.current); }, 550);
+        } else {
+          setTimeout(tryFinish, 100);
+        }
+      };
+      tryFinish();
+    };
+    call();
+    return () => { dead = true; };
+  }, [idea]);
+
+  return (
+    <div className="screen-enter" style={{ minHeight:'100vh', display:'flex', flexDirection:'column',
+      alignItems:'center', justifyContent:'center', padding:'24px' }}>
+      <div style={{ width:'100%', maxWidth:540 }}>
+        <div className="card" style={{ padding:'12px 18px', marginBottom:32 }}>
+          <p style={{ color:C.muted, fontSize:13, fontStyle:'italic', lineHeight:1.55 }}>"{idea}"</p>
+        </div>
+        <h2 style={{ fontSize:26, fontWeight:700, color:C.text, letterSpacing:'-0.02em', marginBottom:24 }}>
+          Analysing<span style={{ animation:'pulse-dot 1s ease infinite', display:'inline-block' }}>...</span>
+        </h2>
+        <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
+          {STAGES.map((stage, i) => (
+            <div key={stage.label} className={`card stage-row stage-${statuses[i]}`}
+              style={{ display:'flex', alignItems:'center', gap:14, padding:'14px 18px',
+                animation:`slideInLeft 0.4s ${i*0.08}s ease both` }}>
+              <span style={{ fontSize:20, flexShrink:0, lineHeight:1 }}>{stage.icon}</span>
+              <div style={{ flex:1, minWidth:0 }}>
+                <div style={{ fontSize:14, fontWeight:600, marginBottom:2,
+                  color: statuses[i] === 'pending' ? C.muted : C.text, transition:'color 0.3s ease' }}>
+                  {stage.label}
+                </div>
+                <div style={{ fontSize:12, color:C.muted, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
+                  {stage.sub}
+                </div>
+              </div>
+              <Dot status={statuses[i]} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ── Results ── */
+const SectionTitle = ({ children }) => (
+  <h3 style={{ fontSize:15, fontWeight:600, color:C.text, marginBottom:12, letterSpacing:'-0.01em' }}>{children}</h3>
+);
+
+const SignalCard = ({ label, icon, value, delay }) => (
+  <div className="card result-card" style={{ padding:18, animationDelay:`${delay}ms` }}>
+    <div style={{ display:'flex', alignItems:'center', gap:7, marginBottom:10 }}>
+      <span style={{ fontSize:15 }}>{icon}</span>
+      <span style={{ fontSize:11, fontWeight:500, color:C.muted, textTransform:'uppercase', letterSpacing:'0.06em' }}>{label}</span>
+    </div>
+    <p style={{ fontSize:14, color:C.text, lineHeight:1.65 }}>{value || '—'}</p>
+  </div>
+);
+
+const Results = ({ raw, idea, onReset }) => {
+  // ── Direct mapping from API response ──
+  const domain      = safe(raw.domain, 'Unknown Domain');
+  const one_liner   = safe(raw.one_liner, '');
+  const papers      = safeArr(raw.papers);
+  const regulations = safeArr(raw.regulations);
+  const viability   = safe(raw.viability, '—');
+  const trlStr      = safe(raw.trl, 'TRL 5');
+  const tailwind    = safe(raw.tailwind, '—');
+  const signal      = safe(raw.signal, '—');
+  const mu          = safeNum(raw.overall_mu, 0.5);
+  const sigma       = safeNum(raw.overall_sigma, 0.2);
+  const confidence  = safe(raw.confidence, 'Medium');
+  const verdict     = safe(raw.verdict, '—');
+  const verdict_sub = safe(raw.verdict_sub, '');
+
+  // Extract TRL number safely
+  const trlMatch = trlStr.match(/\d+/);
+  const trlNum   = trlMatch ? parseFloat(trlMatch[0]) : 5;
+
+  // Confidence colour
+  const confColorMap = { High: C.green, Medium: C.amber, Low: C.red };
+  const confPctMap   = { High: 90, Medium: 60, Low: 30 };
+  const cc    = confColorMap[confidence] ?? C.amber;
+  const ccPct = confPctMap[confidence]   ?? 60;
+  const ccRgb = cc === C.green ? '16,185,129' : cc === C.amber ? '245,158,11' : '239,68,68';
+
+  return (
+    <div className="screen-enter" style={{ padding:'24px 24px 48px', maxWidth:920, margin:'0 auto' }}>
+      <div style={{ marginBottom:32 }}><Logo /></div>
+
+      {/* Top card */}
+      <div className="card result-card" style={{ padding:'18px 20px', marginBottom:12, animationDelay:'0ms' }}>
+        <div style={{ display:'flex', alignItems:'center', gap:8, flexWrap:'wrap', marginBottom:10 }}>
+          <span style={{ background:'rgba(59,130,246,0.1)', border:'1px solid rgba(59,130,246,0.25)',
+            color:C.blue, fontSize:11, fontWeight:600, padding:'4px 12px', borderRadius:100, letterSpacing:'0.05em' }}>
+            {domain.toUpperCase()}
+          </span>
+          <span style={{ background:`rgba(${ccRgb},0.1)`, border:`1px solid rgba(${ccRgb},0.25)`,
+            color:cc, fontSize:11, fontWeight:600, padding:'4px 12px', borderRadius:100, letterSpacing:'0.05em' }}>
+            {confidence.toUpperCase()} CONFIDENCE
+          </span>
+        </div>
+        <p style={{ color:C.muted, fontStyle:'italic', fontSize:14, lineHeight:1.55, marginBottom:8 }}>"{idea}"</p>
+        <p style={{ color:C.text, fontSize:14, lineHeight:1.6 }}>{one_liner}</p>
+      </div>
+
+      {/* Info row */}
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:12, marginBottom:12 }}>
+        <div className="card result-card" style={{ padding:18, animationDelay:'80ms' }}>
+          <div style={{ fontSize:11, fontWeight:500, color:C.muted, textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:12 }}>
+            Tech Readiness
+          </div>
+          <div style={{ display:'flex', alignItems:'baseline', gap:4, marginBottom:14 }}>
+            <span style={{ fontSize:30, fontWeight:800, color:C.text, letterSpacing:'-0.03em' }}>TRL {trlNum}</span>
+            <span style={{ fontSize:14, color:C.muted }}>/9</span>
+          </div>
+          <TRLBar trl={trlNum} />
+        </div>
+
+        <div className="card result-card" style={{ padding:18, animationDelay:'160ms',
+          display:'flex', flexDirection:'column', alignItems:'center', gap:6 }}>
+          <div style={{ fontSize:11, fontWeight:500, color:C.muted, textTransform:'uppercase', letterSpacing:'0.06em' }}>
+            Overall μ Score
+          </div>
+          <Gauge value={mu} />
+        </div>
+
+        <div className="card result-card" style={{ padding:18, animationDelay:'240ms' }}>
+          <div style={{ fontSize:11, fontWeight:500, color:C.muted, textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:12 }}>
+            Confidence
+          </div>
+          <div style={{ fontSize:30, fontWeight:800, color:cc, letterSpacing:'-0.03em', marginBottom:4 }}>{ccPct}%</div>
+          <div style={{ fontSize:13, color:C.muted }}>{confidence}</div>
+        </div>
+      </div>
+
+      {/* Papers */}
+      <div className="result-card" style={{ marginBottom:12, animationDelay:'320ms' }}>
+        <SectionTitle>Supporting Research</SectionTitle>
+        <div className="papers-row">
+          {papers.map((p, i) => (
+            <div key={i} className="card result-card" style={{ minWidth:265, maxWidth:295, padding:16, flexShrink:0, animationDelay:`${380+i*70}ms` }}>
+              <div style={{ display:'flex', gap:10 }}>
+                <span style={{ fontSize:18, flexShrink:0, lineHeight:1.3 }}>📄</span>
+                <p style={{ fontSize:13, color:C.muted, lineHeight:1.55 }}>{p}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Regulations */}
+      <div className="result-card" style={{ marginBottom:12, animationDelay:'480ms' }}>
+        <SectionTitle>Regulatory Tailwind</SectionTitle>
+        <div style={{ display:'flex', flexWrap:'wrap', gap:8 }}>
+          {regulations.map((reg, i) => (
+            <span key={i} style={{ background:'rgba(245,158,11,0.09)', border:'1px solid rgba(245,158,11,0.28)',
+              color:C.amber, fontSize:13, fontWeight:500, padding:'6px 14px', borderRadius:8 }}>
+              {reg}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {/* Signal grid */}
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(2,1fr)', gap:12, marginBottom:12 }}>
+        <SignalCard label="Scientific Viability" icon="🔬" value={viability} delay={560} />
+        <SignalCard label="Tech Maturity / TRL"  icon="⚙️" value={trlStr}    delay={640} />
+        <SignalCard label="Regulatory Tailwind"  icon="⚖️" value={tailwind}   delay={720} />
+        <SignalCard label="Investment Signal"     icon="📈" value={signal}     delay={800} />
+      </div>
+
+      {/* Verdict */}
+      <div className="result-card" style={{ background:C.card, border:`1px solid ${C.border}`,
+        borderLeft:`4px solid ${C.green}`, borderRadius:12, padding:'22px 24px', marginBottom:20, animationDelay:'880ms' }}>
+        <p style={{ fontSize:18, fontWeight:700, color:C.text, lineHeight:1.4, marginBottom:10 }}>{verdict}</p>
+        <p style={{ fontSize:14, color:C.muted, lineHeight:1.65, marginBottom:16 }}>{verdict_sub}</p>
+        <div style={{ display:'inline-block', fontFamily:'monospace', fontSize:14, color:C.blue,
+          background:'rgba(59,130,246,0.08)', border:'1px solid rgba(59,130,246,0.18)',
+          borderRadius:8, padding:'8px 16px', letterSpacing:'0.02em' }}>
+          μ = {mu.toFixed(2)} ± σ = {sigma.toFixed(2)}
+        </div>
+      </div>
+
+      {/* Actions */}
+      <div style={{ display:'flex', gap:10, justifyContent:'flex-end' }}>
+        <button className="btn-ghost" onClick={onReset}>Analyse another idea</button>
+        <button className="btn-pitch">Write pitch script →</button>
+      </div>
+    </div>
+  );
+};
+
+/* ── Error ── */
+const ErrorView = ({ message, onReset }) => (
+  <div className="screen-enter" style={{ minHeight:'100vh', display:'flex',
+    alignItems:'center', justifyContent:'center', padding:24 }}>
+    <div style={{ textAlign:'center', maxWidth:420 }}>
+      <div style={{ fontSize:44, marginBottom:20 }}>⚠️</div>
+      <h2 style={{ fontSize:22, fontWeight:700, color:C.text, marginBottom:12 }}>Analysis failed</h2>
+      <p style={{ color:C.muted, fontSize:14, lineHeight:1.65, marginBottom:24 }}>
+        Could not reach the analysis service. Check the API is running and try again.
+      </p>
+      {message && (
+        <div style={{ background:'rgba(239,68,68,0.07)', border:'1px solid rgba(239,68,68,0.2)',
+          borderRadius:8, padding:'10px 16px', marginBottom:24 }}>
+          <code style={{ color:C.red, fontSize:12 }}>{message}</code>
+        </div>
+      )}
+      <button className="btn-analyse" onClick={onReset} style={{ maxWidth:200 }}>Try again</button>
+    </div>
+  </div>
+);
+
+/* ── App ── */
+const App = () => {
+  const [screen, setScreen] = useState('landing');
+  const [idea,   setIdea]   = useState('');
+  const [result, setResult] = useState(null);
+  const [error,  setError]  = useState(null);
+
+  const handleSubmit = (text) => { setIdea(text); setResult(null); setError(null); setScreen('loading'); };
+  const handleDone   = (data) => {
+    if (data && data._error) { setError(data._error); setScreen('error'); }
+    else { setResult(data); setScreen('results'); }
+  };
+  const handleReset  = () => { setScreen('landing'); setIdea(''); setResult(null); setError(null); };
+
+  if (screen === 'loading')             return <Loading key={idea} idea={idea} onDone={handleDone} />;
+  if (screen === 'results' && result)   return <Results key="results" raw={result} idea={idea} onReset={handleReset} />;
+  if (screen === 'error')               return <ErrorView message={error} onReset={handleReset} />;
+  return <Landing onSubmit={handleSubmit} />;
+};
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
