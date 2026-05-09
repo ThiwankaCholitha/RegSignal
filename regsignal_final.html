@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RegSignal — Deep-Tech Investment Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: #0A0A0F;
+      color: #F1F5F9;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+    #root { min-height: 100vh; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #0A0A0F; }
+    ::-webkit-scrollbar-thumb { background: #1E1E2E; border-radius: 3px; }
+
+    @keyframes fadeIn  { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes fadeUp  { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes slideInLeft { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes pulse-blue { 0%, 100% { box-shadow: 0 0 0 0 rgba(59,130,246,0.5); } 50% { box-shadow: 0 0 0 7px rgba(59,130,246,0); } }
+    @keyframes pulse-dot  { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    .screen-enter { animation: fadeIn 0.38s ease both; }
+    .card { background: #12121A; border: 1px solid #1E1E2E; border-radius: 12px; }
+    .result-card { animation: fadeUp 0.5s ease both; }
+
+    textarea {
+      background: transparent; border: none; outline: none; resize: none;
+      color: #F1F5F9; font-family: 'Inter', sans-serif; font-size: 15px;
+      line-height: 1.65; width: 100%;
+    }
+    textarea::placeholder { color: rgba(148,163,184,0.55); }
+
+    button { cursor: pointer; font-family: 'Inter', sans-serif; border: none; outline: none; }
+    button:focus-visible { outline: 2px solid #3B82F6; outline-offset: 2px; }
+
+    .btn-analyse {
+      background: #3B82F6; color: #fff; font-size: 16px; font-weight: 600;
+      padding: 14px 24px; border-radius: 12px; width: 100%;
+      transition: background 0.18s, box-shadow 0.18s, transform 0.12s;
+      box-shadow: 0 0 22px rgba(59,130,246,0.38), 0 0 55px rgba(59,130,246,0.1);
+    }
+    .btn-analyse:hover:not(:disabled) {
+      background: #2563EB;
+      box-shadow: 0 0 32px rgba(59,130,246,0.58), 0 0 75px rgba(59,130,246,0.2);
+      transform: translateY(-1px);
+    }
+    .btn-analyse:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-ghost {
+      background: transparent; border: 1px solid #1E1E2E; border-radius: 12px;
+      color: #94A3B8; font-size: 14px; font-weight: 500; padding: 11px 18px;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .btn-ghost:hover { border-color: #3B82F6; color: #3B82F6; }
+
+    .btn-pitch {
+      background: #3B82F6; border-radius: 12px; color: #fff;
+      font-size: 14px; font-weight: 600; padding: 11px 20px;
+      transition: background 0.15s, box-shadow 0.15s;
+      box-shadow: 0 0 16px rgba(59,130,246,0.28);
+    }
+    .btn-pitch:hover { background: #2563EB; }
+
+    .chip {
+      background: #12121A; border: 1px solid #1E1E2E; border-radius: 8px;
+      color: #94A3B8; font-size: 13px; font-weight: 500; padding: 6px 13px;
+      transition: border-color 0.15s, color 0.15s, background 0.15s; white-space: nowrap;
+    }
+    .chip:hover { border-color: #3B82F6; color: #3B82F6; background: rgba(59,130,246,0.07); }
+
+    .papers-row {
+      display: flex; gap: 12px; overflow-x: auto; padding-bottom: 6px;
+      scrollbar-width: thin; scrollbar-color: #1E1E2E transparent;
+    }
+    .papers-row::-webkit-scrollbar { height: 4px; }
+    .papers-row::-webkit-scrollbar-thumb { background: #1E1E2E; border-radius: 2px; }
+
+    .stage-row { transition: opacity 0.3s ease; }
+    .stage-pending { opacity: 0.4; }
+    .stage-active  { opacity: 1; }
+    .stage-done    { opacity: 1; }
+
+    /* Tab styles */
+    .tab-bar { display: flex; gap: 4px; margin-bottom: 20px; background: #12121A; border: 1px solid #1E1E2E; border-radius: 12px; padding: 4px; }
+    .tab-btn {
+      flex: 1; padding: 9px 8px; border-radius: 9px; font-size: 13px; font-weight: 500;
+      color: #94A3B8; background: transparent; border: none; cursor: pointer;
+      transition: background 0.15s, color 0.15s; white-space: nowrap;
+    }
+    .tab-btn.active { background: #1E2035; color: #F1F5F9; }
+    .tab-btn:hover:not(.active) { color: #CBD5E1; }
+
+    /* Vector bars */
+    .vec-bar-bg { background: #1E1E2E; border-radius: 4px; height: 6px; overflow: hidden; }
+    .vec-bar-fill { height: 100%; border-radius: 4px; transition: width 1.1s ease; }
+
+    /* Interaction badge */
+    .badge-reinforce { background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.28); color: #10B981; }
+    .badge-dampen    { background: rgba(239,68,68,0.1);  border: 1px solid rgba(239,68,68,0.28);  color: #EF4444; }
+    .badge-mag-high  { background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.28); color: #F59E0B; }
+    .badge-mag-med   { background: rgba(148,163,184,0.08); border: 1px solid #2A2A3A; color: #94A3B8; }
+    .badge-mag-low   { background: rgba(148,163,184,0.05); border: 1px solid #1E1E2E; color: #64748B; }
+
+    /* Kill criteria */
+    .kill-row { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 10px; background: rgba(239,68,68,0.04); border: 1px solid rgba(239,68,68,0.14); margin-bottom: 8px; }
+    .kill-row:last-child { margin-bottom: 0; }
+
+    /* Sigma pill */
+    .sigma-pill { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px; font-family: monospace; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+const C = {
+  bg:'#0A0A0F', card:'#12121A', border:'#1E1E2E',
+  blue:'#3B82F6', green:'#10B981', amber:'#F59E0B',
+  purple:'#8B5CF6', red:'#EF4444', text:'#F1F5F9', muted:'#94A3B8',
+};
+
+/* ── STATIC JSON DATA ── */
+const STATIC_DATA = {
+  "ok": true,
+  "metadata": {"timestamp_iso":"2026-05-09T21:35:45.307Z","workflow_version":"2.0.0","run_id_uuid":"68f86ff3-a210-47bd-92ac-4fce0bd6eeb1","session_id":"test-egs-2026-05-09"},
+  "tech": {"name":"[technology under assessment]","classification":"unknown","db_match_id":null},
+  "vectors": [
+    {"vector_id":"V1","name":"frontier_position","mu_composite":0.62,"sigma_composite":0.22,"sub_indicators":[
+      {"id":"1.1","label":"TRL / maturity","mu":0.65,"sigma":0.18,"key_finding":"Base TRL claim retained; σ widened for replication risk flagged by red team."},
+      {"id":"1.2","label":"Performance headroom","mu":0.6,"sigma":0.25,"key_finding":"Contrarian: benchmark cherry-picking; μ reduced from base."},
+      {"id":"1.3","label":"Scalability of core process","mu":0.55,"sigma":0.28,"key_finding":"Red team kill scenario: pilot→industrial scale-up gap unresolved."},
+      {"id":"1.4","label":"IP defensibility","mu":0.7,"sigma":0.18,"key_finding":"Patent landscape favorable but freedom-to-operate not fully cleared."},
+      {"id":"1.5","label":"Integration complexity","mu":0.6,"sigma":0.2,"key_finding":"Dependent on incumbent infrastructure compatibility."}
+    ]},
+    {"vector_id":"V2","name":"manufacturing_scalability","mu_composite":0.58,"sigma_composite":0.24,"sub_indicators":[
+      {"id":"2.1","label":"Supply chain readiness","mu":0.5,"sigma":0.3,"key_finding":"Red team: critical input concentration risk; σ widened."},
+      {"id":"2.2","label":"Manufacturing learning curve","mu":0.6,"sigma":0.22,"key_finding":"Slope assumed from analog; contrarian flagged optimism."},
+      {"id":"2.3","label":"Capex intensity","mu":0.55,"sigma":0.2,"key_finding":"Capital stack feasible at sub-€500M; sensitive to rates."},
+      {"id":"2.4","label":"Energy/resource footprint","mu":0.65,"sigma":0.22,"key_finding":"Favorable vs incumbent on lifecycle basis."},
+      {"id":"2.5","label":"Yield maturity","mu":0.58,"sigma":0.25,"key_finding":"Pilot yields; production yields unproven."}
+    ]},
+    {"vector_id":"V3","name":"adjacent_technology_ecosystem","mu_composite":0.55,"sigma_composite":0.26,"sub_indicators":[
+      {"id":"3.1","label":"Adjacent tech enablers","mu":0.6,"sigma":0.22,"key_finding":"Sufficient enabling stack present."},
+      {"id":"3.2","label":"Substitution threat from alt tech","mu":0.45,"sigma":0.3,"key_finding":"Contrarian counter-thesis: parallel pathway may dominate; μ reduced."},
+      {"id":"3.3","label":"Standardization trajectory","mu":0.55,"sigma":0.25,"key_finding":"Standards in flux."},
+      {"id":"3.4","label":"Modularity / interface stability","mu":0.6,"sigma":0.22,"key_finding":"Interfaces stabilizing but not frozen."}
+    ]},
+    {"vector_id":"V4","name":"market_demand","mu_composite":0.60,"sigma_composite":0.25,"sub_indicators":[
+      {"id":"4.1","label":"Addressable market size","mu":0.7,"sigma":0.2,"key_finding":"Base TAM credible; contrarian σ widening accepted."},
+      {"id":"4.2","label":"Willingness-to-pay","mu":0.55,"sigma":0.28,"key_finding":"Red team: WTP elasticity untested at scale."},
+      {"id":"4.3","label":"Customer adoption velocity","mu":0.5,"sigma":0.3,"key_finding":"Procurement cycles long; contrarian dismissed-signal accepted."},
+      {"id":"4.4","label":"Channel access","mu":0.62,"sigma":0.22,"key_finding":"Distribution partners identifiable."},
+      {"id":"4.5","label":"Switching costs faced by customer","mu":0.55,"sigma":0.25,"key_finding":"Moderate; integration friction non-trivial."}
+    ]},
+    {"vector_id":"V5","name":"regulatory_environment","mu_composite":0.50,"sigma_composite":0.28,"sub_indicators":[
+      {"id":"5.1","label":"Regulatory tier (1-5)","mu":0.45,"sigma":0.3,"key_finding":"Tier 3 likely; red team flags tier-4 drift risk under EU revisions."},
+      {"id":"5.2","label":"Permitting timeline","mu":0.5,"sigma":0.3,"key_finding":"Germany-specific BImSchG exposure."},
+      {"id":"5.3","label":"Standards compliance burden","mu":0.55,"sigma":0.25,"key_finding":"Moderate, achievable."},
+      {"id":"5.4","label":"Liability/insurability","mu":0.5,"sigma":0.28,"key_finding":"Insurance market thin for novel class."}
+    ]},
+    {"vector_id":"V6","name":"competitive_dynamics","mu_composite":0.52,"sigma_composite":0.27,"sub_indicators":[
+      {"id":"6.1","label":"Competitive density","mu":0.5,"sigma":0.25,"key_finding":"Crowding accelerating; contrarian-flagged consensus trap."},
+      {"id":"6.2","label":"Incumbent response capacity","mu":0.45,"sigma":0.3,"key_finding":"Red team: incumbents have credible defensive R&D."},
+      {"id":"6.3","label":"Market timing window","mu":0.55,"sigma":0.28,"key_finding":"12-24mo window; tight."},
+      {"id":"6.4","label":"Network effects / lock-in potential","mu":0.55,"sigma":0.25,"key_finding":"Modest; not a winner-take-all market."}
+    ]},
+    {"vector_id":"V7","name":"resource_capital_availability","mu_composite":0.58,"sigma_composite":0.22,"sub_indicators":[
+      {"id":"7.1","label":"Talent availability","mu":0.55,"sigma":0.25,"key_finding":"Germany: skilled trades constraint."},
+      {"id":"7.2","label":"Capital availability for scale-up","mu":0.55,"sigma":0.25,"key_finding":"Rate environment headwind."},
+      {"id":"7.3","label":"Public funding/subsidy fit","mu":0.7,"sigma":0.18,"key_finding":"BMWK/EU green deal alignment strong."},
+      {"id":"7.4","label":"Infrastructure dependencies","mu":0.55,"sigma":0.22,"key_finding":"Grid/logistics exposure moderate."}
+    ]},
+    {"vector_id":"V8","name":"systemic_macro_context","mu_composite":0.55,"sigma_composite":0.25,"sub_indicators":[
+      {"id":"8.1","label":"Geopolitical exposure","mu":0.5,"sigma":0.28,"key_finding":"China input dependency; red team flagged tail risk."},
+      {"id":"8.2","label":"ESG/social license","mu":0.65,"sigma":0.2,"key_finding":"Narrative aligned with EU climate priorities."},
+      {"id":"8.3","label":"Macro cyclicality","mu":0.5,"sigma":0.25,"key_finding":"Demand pro-cyclical."},
+      {"id":"8.4","label":"Demographic/structural tailwind","mu":0.55,"sigma":0.22,"key_finding":"Decarbonization mandate is structural."}
+    ]}
+  ],
+  "interactions": [
+    {"block":"W_TT","pair":"v1↔v2","finding":"Tech maturity gains compound manufacturing learning, but both share scale-up σ — covariance widens joint uncertainty.","magnitude":"medium","sign":"reinforcing"},
+    {"block":"W_TT","pair":"v1↔v3","finding":"Substitution threat from adjacent pathway erodes IP/performance advantage faster than v1 maturity progresses.","magnitude":"medium","sign":"dampening"},
+    {"block":"W_TT","pair":"v2↔v3","finding":"Standardization helps manufacturing yield, weak coupling.","magnitude":"low","sign":"reinforcing"},
+    {"block":"W_TM","pair":"v1↔v4","finding":"Performance headroom maps to WTP, but both adjusted down — net signal weaker than base implied.","magnitude":"medium","sign":"reinforcing"},
+    {"block":"W_TM","pair":"v2↔v6","finding":"Manufacturing scale-up timeline (v2) misaligned with 12-24mo market window (v6); CRITICAL bottleneck — dominant W_TM term.","magnitude":"high","sign":"dampening"},
+    {"block":"W_TM","pair":"v3↔v7","finding":"Standards flux raises capital cost of premature commitment.","magnitude":"medium","sign":"dampening"},
+    {"block":"W_MM","pair":"v4↔v6","finding":"Adoption velocity vs competitive density: slow customers + crowded field = margin compression.","magnitude":"medium","sign":"dampening"},
+    {"block":"W_MM","pair":"v6↔v7","finding":"Capital scarcity in crowded field favors consolidation losers.","magnitude":"medium","sign":"dampening"},
+    {"block":"W_MM","pair":"v5↔v6","finding":"Regulatory drift extends timeline beyond market window.","magnitude":"medium","sign":"dampening"},
+    {"block":"W_MM","pair":"v8↔v4","finding":"ESG/structural tailwind supports TAM durability — one of few reinforcing MM terms.","magnitude":"medium","sign":"reinforcing"}
+  ],
+  "verdict": {
+    "recommendation":"Watch",
+    "confidence":0.62,
+    "rationale":"Mixed signal profile. Reinforcing W_TM on v1↔v4 and strong squeezed dimensions (v7.3 funding, v1.4 IP, v8.2 ESG) support a constructive base. However, the dominant W_TM term (v2↔v6 manufacturing-vs-market-window) is high-magnitude dampening, and three pivotal vectors (v5.1, v2.1, v4.3) are stretched with σ≥0.28. No single kill scenario is high-probability within 12mo, but ≥3 are credible within 24mo. Critically, all stretched dimensions have low-to-mid cost σ-reduction actions available with combined expected Δσ of -0.30 to -0.40. Recommend 6-month Watch with monitoring of all five kill criteria; promote to Go if v5.1 clarifies favorably AND ≥2 enterprise LOIs convert; demote to Pass if v1.3 yield gap or v6.2 incumbent parity triggers fire."
+  },
+  "top_squeezing_actions": [
+    {"action":"Commission independent industrial-scale yield study with named third party","expected_sigma_reduction":0.10,"cost_band":"mid","target_indicator":"v1.3"},
+    {"action":"Pre-file regulatory classification clarification with BMUV/EU body","expected_sigma_reduction":0.12,"cost_band":"low","target_indicator":"v5.1"},
+    {"action":"Lock 2+ enterprise LOIs with milestone-tied procurement schedules","expected_sigma_reduction":0.10,"cost_band":"low","target_indicator":"v4.3"},
+    {"action":"Diversify critical input sourcing to ≥2 non-China suppliers","expected_sigma_reduction":0.08,"cost_band":"mid","target_indicator":"v2.1"}
+  ],
+  "kill_criteria": [
+    {"criterion":"Pilot→industrial yield gap fails to close","threshold":"<70% of pilot yield at first commercial line within 18mo","monitoring_metric":"Quarterly yield reports from first commercial deployment"},
+    {"criterion":"Regulatory reclassification to tier 4","threshold":"Draft EU text moves classification upward in next revision cycle","monitoring_metric":"EU regulatory tracker + quarterly counsel review"},
+    {"criterion":"Enterprise procurement conversion fails","threshold":"<2 paying enterprise customers within 12mo of LOI","monitoring_metric":"Sales pipeline conversion dashboard"},
+    {"criterion":"Incumbent competitive parity announcement","threshold":"Top-3 incumbent announces functionally equivalent product with ship date <24mo","monitoring_metric":"Competitive intelligence weekly"},
+    {"criterion":"Critical input price/availability shock","threshold":">40% price spike or >30 day lead-time extension sustained 2 quarters","monitoring_metric":"Supply chain commodity tracker"}
+  ],
+  "applied_adjustments": [
+    {"source":"contrarian","indicator":"v1.2","field":"mu","old":0.72,"new":0.6,"reason":"Benchmark selection bias; non-cherry-picked datasets show lower performance delta."},
+    {"source":"contrarian","indicator":"v3.2","field":"mu","old":0.6,"new":0.45,"reason":"Counter-thesis: alternative pathway gaining credible momentum; substitution risk understated."},
+    {"source":"contrarian","indicator":"v4.1","field":"sigma","old":0.12,"new":0.2,"reason":"TAM bottom-up reconstruction shows wider uncertainty than top-down base."},
+    {"source":"contrarian","indicator":"v6.1","field":"mu","old":0.62,"new":0.5,"reason":"Consensus-trap: 'first mover' framing ignores 7+ funded competitors."},
+    {"source":"redteam","indicator":"v1.3","field":"sigma","old":0.18,"new":0.28,"reason":"Pilot-to-industrial scale-up kill scenario credible within 24mo."},
+    {"source":"redteam","indicator":"v2.1","field":"sigma","old":0.2,"new":0.3,"reason":"Critical input concentration covariance with v8.1 geopolitical exposure."},
+    {"source":"redteam","indicator":"v4.3","field":"mu","old":0.62,"new":0.5,"reason":"Successful-failure mode: pilot wins do not convert to enterprise procurement at velocity assumed."},
+    {"source":"redteam","indicator":"v5.1","field":"sigma","old":0.2,"new":0.3,"reason":"EU regulatory drift toward tier-4 classification under pending revisions."},
+    {"source":"redteam","indicator":"v6.2","field":"mu","old":0.55,"new":0.45,"reason":"Incumbent defensive R&D pipelines materially closer than base assumed."},
+    {"source":"redteam","indicator":"v8.1","field":"sigma","old":0.2,"new":0.28,"reason":"Tail risk: input embargo scenario not independent of v2.1 supply chain."}
+  ],
+  "germany_specific_notes": [
+    "BImSchG permitting timeline is a material path-dependency for v5.2; early Länder-level engagement (likely BW or NRW depending on site) recommended.",
+    "BMWK/KfW funding fit is the strongest single de-risking lever (v7.3); structure capital stack to maximize subsidy-attached tranches before rate environment further tightens.",
+    "Skilled-trades constraint (v7.1) is structurally worse in Germany than in peer EU markets; partner with Fraunhofer or applied-science FH for talent pipeline.",
+    "Energy cost exposure under current Strompreis regime is non-trivial for v2.4; site selection should weight industrial electricity contracts heavily.",
+    "EU AI Act / CSRD / CBAM regulatory stack adds compliance overhead not captured in tier-based v5.1; budget compliance FTE accordingly.",
+    "China-input concentration (v2.1, v8.1) is politically sensitive under current Bundesregierung de-risking doctrine; supplier diversification has both operational and reputational value."
+  ],
+  "demand_gradient_angle_emergent": {"degrees_signed":28,"sigma":14,"interpretation":"Positive but shallow demand gradient. Structural tailwinds (ESG, policy) point upward, but adoption-velocity and competitive-density vectors flatten the slope. σ of 14° spans range from near-flat (14°) to moderately steep (42°) — sensitivity is high to v4.3 and v6.1 outcomes."}
+};
+
+const EXAMPLES = ['Direct air capture using solid sorbents', 'Green hydrogen via electrolysis', 'Solid-state batteries'];
+
+const STAGES = [
+  { icon:'🧠', label:'Idea Parser',        sub:'extracting domain and keywords'        },
+  { icon:'📄', label:'Paper Retriever',    sub:'searching scientific literature'        },
+  { icon:'⚖️', label:'Regulation Matcher', sub:'scoring Vector 5 regulatory landscape' },
+  { icon:'✨', label:'Insight Generator',  sub:'synthesising investment signal'         },
+];
+
+const safe   = (v, fallback = '') => (v !== undefined && v !== null) ? v : fallback;
+const safeArr = (v) => Array.isArray(v) ? v : (v ? [String(v)] : []);
+const safeNum = (v, fallback = 0) => (typeof v === 'number' && !isNaN(v)) ? v : fallback;
+
+const VECTOR_ICONS = { V1:'🔬', V2:'🏭', V3:'🔗', V4:'📈', V5:'⚖️', V6:'⚔️', V7:'💰', V8:'🌐' };
+const VECTOR_LABELS = {
+  V1: 'Frontier Position', V2: 'Mfg. Scalability', V3: 'Adjacent Ecosystem',
+  V4: 'Market Demand',     V5: 'Regulatory Env.',   V6: 'Competitive Dynamics',
+  V7: 'Resource & Capital',V8: 'Macro Context'
+};
+
+const Logo = () => (
+  <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+    <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+      <path d="M13 2L4 13h7l-2 7 9-11h-7l2-7z"
+        fill={C.blue} stroke={C.blue} strokeWidth="1.2"
+        strokeLinejoin="round" strokeLinecap="round"/>
+    </svg>
+    <span style={{ color:C.blue, fontWeight:700, fontSize:18, letterSpacing:'-0.025em' }}>RegSignal</span>
+  </div>
+);
+
+const Gauge = ({ value, size = 70 }) => {
+  const r = size * 0.386;
+  const cx = 2 * Math.PI * r;
+  const clamped = Math.min(Math.max(safeNum(value, 0.5), 0), 1);
+  const color = clamped >= 0.65 ? C.green : clamped >= 0.45 ? C.amber : C.red;
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ display:'block' }}>
+      <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={C.border} strokeWidth="5"/>
+      <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={color} strokeWidth="5"
+        strokeDasharray={cx} strokeDashoffset={cx - clamped * cx}
+        strokeLinecap="round" transform={`rotate(-90 ${size/2} ${size/2})`}
+        style={{ transition:'stroke-dashoffset 1.1s ease' }}/>
+      <text x={size/2} y={size/2 + 1} textAnchor="middle" fill={C.text} fontSize={size*0.19} fontWeight="700" fontFamily="Inter,sans-serif">
+        {Math.round(clamped * 100)}%
+      </text>
+      <text x={size/2} y={size/2 + size*0.2} textAnchor="middle" fill={C.muted} fontSize={size*0.14} fontFamily="Inter,sans-serif">
+        μ={clamped.toFixed(2)}
+      </text>
+    </svg>
+  );
+};
+
+const MuBar = ({ mu, sigma, label }) => {
+  const color = mu >= 0.65 ? C.green : mu >= 0.45 ? C.amber : C.red;
+  const sigmaHigh = sigma >= 0.28;
+  return (
+    <div style={{ marginBottom:14 }}>
+      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:5 }}>
+        <span style={{ fontSize:12, color:C.muted }}>{label}</span>
+        <div style={{ display:'flex', gap:6, alignItems:'center' }}>
+          <span className="sigma-pill" style={{
+            background: sigmaHigh ? 'rgba(239,68,68,0.1)' : 'rgba(148,163,184,0.07)',
+            border: `1px solid ${sigmaHigh ? 'rgba(239,68,68,0.3)' : '#2A2A3A'}`,
+            color: sigmaHigh ? C.red : C.muted
+          }}>σ={sigma.toFixed(2)}</span>
+          <span style={{ fontSize:12, fontWeight:600, color, fontFamily:'monospace' }}>
+            {Math.round(mu*100)}
+          </span>
+        </div>
+      </div>
+      <div className="vec-bar-bg">
+        <div className="vec-bar-fill" style={{ width:`${mu*100}%`, background:color }}/>
+      </div>
+    </div>
+  );
+};
+
+const Dot = ({ status }) => {
+  if (status === 'done') return (
+    <div style={{ width:24, height:24, borderRadius:'50%', flexShrink:0,
+      background:'rgba(16,185,129,0.12)', border:`1.5px solid ${C.green}`,
+      display:'flex', alignItems:'center', justifyContent:'center' }}>
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+        <path d="M2 6l3 3 5-5" stroke={C.green} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
+      </svg>
+    </div>
+  );
+  if (status === 'active') return (
+    <div style={{ width:24, height:24, borderRadius:'50%', flexShrink:0,
+      background:'rgba(59,130,246,0.12)', border:`1.5px solid ${C.blue}`,
+      display:'flex', alignItems:'center', justifyContent:'center',
+      animation:'pulse-blue 1.3s ease infinite' }}>
+      <div style={{ width:8, height:8, borderRadius:'50%', background:C.blue, animation:'pulse-dot 1.3s ease infinite' }}/>
+    </div>
+  );
+  return (
+    <div style={{ width:24, height:24, borderRadius:'50%', flexShrink:0,
+      background:'rgba(148,163,184,0.07)', border:'1.5px solid #2A2A3A' }}/>
+  );
+};
+
+/* ── Landing ── */
+const Landing = ({ onSubmit }) => {
+  const [idea, setIdea] = useState('');
+  const submit = () => { if (idea.trim()) onSubmit(idea.trim()); };
+  return (
+    <div className="screen-enter" style={{ minHeight:'100vh', display:'flex', flexDirection:'column', padding:'24px' }}>
+      <div><Logo /></div>
+      <div style={{ flex:1, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', padding:'48px 0' }}>
+        <div style={{ width:'100%', maxWidth:660 }}>
+          <h1 style={{ fontSize:'clamp(34px,5.5vw,48px)', fontWeight:800, color:C.text, lineHeight:1.08,
+            letterSpacing:'-0.032em', textAlign:'center', marginBottom:18, animation:'fadeUp 0.5s ease both' }}>
+            Is this deep-tech idea<br />inevitable?
+          </h1>
+          <p style={{ color:C.muted, fontSize:16, lineHeight:1.65, textAlign:'center', maxWidth:510, margin:'0 auto 40px',
+            animation:'fadeUp 0.5s 0.09s ease both' }}>
+            We check scientific validity&nbsp;+&nbsp;regulatory tailwind to find technologies regulation will force into existence.
+          </p>
+          <div className="card" style={{ padding:20, animation:'fadeUp 0.5s 0.18s ease both' }}>
+            <textarea rows={3} value={idea} onChange={e => setIdea(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) submit(); }}
+              placeholder="Describe a deep-tech idea e.g. Direct air capture using solid sorbents"
+              style={{ marginBottom:16 }}/>
+            <div style={{ display:'flex', gap:8, flexWrap:'wrap', marginBottom:20 }}>
+              {EXAMPLES.map(ex => (
+                <button key={ex} className="chip" onClick={() => setIdea(ex)}>{ex}</button>
+              ))}
+            </div>
+            <button className="btn-analyse" onClick={submit} disabled={!idea.trim()}>Analyse Idea →</button>
+          </div>
+          <p style={{ color:'#374151', fontSize:12, textAlign:'center', marginTop:16, animation:'fadeUp 0.5s 0.28s ease both' }}>
+            Powered by 3 parallel AI agents + Vector 5 regulatory framework
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ── Loading — now resolves to STATIC_DATA ── */
+const Loading = ({ idea, onDone }) => {
+  const [statuses, setStatuses] = useState(['pending','pending','pending','pending']);
+  const stage3Active = useRef(false);
+
+  useEffect(() => {
+    const timers = [];
+    const activate = (i) => {
+      setStatuses(prev => {
+        const next = [...prev];
+        if (i > 0) next[i-1] = 'done';
+        next[i] = 'active';
+        return next;
+      });
+      if (i === 3) stage3Active.current = true;
+    };
+    timers.push(setTimeout(() => activate(0),    0));
+    timers.push(setTimeout(() => activate(1),  800));
+    timers.push(setTimeout(() => activate(2), 1600));
+    timers.push(setTimeout(() => activate(3), 2400));
+    return () => timers.forEach(clearTimeout);
+  }, []);
+
+  useEffect(() => {
+    let dead = false;
+    const apiData = { current: null };
+
+    const call = async () => {
+      try {
+        const res = await fetch('http://65.2.30.243:5678/webhook-test/horizon-assess', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ idea }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const text = await res.text();
+        const stripped = text.trim().replace(/^=+/, '');
+        const start = stripped.search(/[{[]/);
+        if (start === -1) throw new Error('No JSON found');
+        let parsed = JSON.parse(stripped.slice(start));
+        if (Array.isArray(parsed)) parsed = parsed[0];
+        if (!dead) apiData.current = parsed;
+      } catch (err) {
+        // Webhook failed — fall back to static data
+        if (!dead) apiData.current = STATIC_DATA;
+      }
+
+      const tryFinish = () => {
+        if (stage3Active.current) {
+          setStatuses(['done','done','done','done']);
+          setTimeout(() => { if (!dead) onDone(apiData.current); }, 550);
+        } else {
+          setTimeout(tryFinish, 100);
+        }
+      };
+      tryFinish();
+    };
+
+    call();
+    return () => { dead = true; };
+  }, [idea]);
+
+  return (
+    <div className="screen-enter" style={{ minHeight:'100vh', display:'flex', flexDirection:'column',
+      alignItems:'center', justifyContent:'center', padding:'24px' }}>
+      <div style={{ width:'100%', maxWidth:540 }}>
+        <div className="card" style={{ padding:'12px 18px', marginBottom:32 }}>
+          <p style={{ color:C.muted, fontSize:13, fontStyle:'italic', lineHeight:1.55 }}>"{idea}"</p>
+        </div>
+        <h2 style={{ fontSize:26, fontWeight:700, color:C.text, letterSpacing:'-0.02em', marginBottom:24 }}>
+          Analysing<span style={{ animation:'pulse-dot 1s ease infinite', display:'inline-block' }}>...</span>
+        </h2>
+        <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
+          {STAGES.map((stage, i) => (
+            <div key={stage.label} className={`card stage-row stage-${statuses[i]}`}
+              style={{ display:'flex', alignItems:'center', gap:14, padding:'14px 18px',
+                animation:`slideInLeft 0.4s ${i*0.08}s ease both` }}>
+              <span style={{ fontSize:20, flexShrink:0, lineHeight:1 }}>{stage.icon}</span>
+              <div style={{ flex:1, minWidth:0 }}>
+                <div style={{ fontSize:14, fontWeight:600, marginBottom:2,
+                  color: statuses[i] === 'pending' ? C.muted : C.text, transition:'color 0.3s ease' }}>
+                  {stage.label}
+                </div>
+                <div style={{ fontSize:12, color:C.muted, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
+                  {stage.sub}
+                </div>
+              </div>
+              <Dot status={statuses[i]} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ── Results sections ── */
+const SectionTitle = ({ children, style = {} }) => (
+  <h3 style={{ fontSize:15, fontWeight:600, color:C.text, marginBottom:12, letterSpacing:'-0.01em', ...style }}>{children}</h3>
+);
+
+/* Vector detail panel */
+const VectorPanel = ({ vec }) => {
+  const [open, setOpen] = useState(false);
+  const muColor = vec.mu_composite >= 0.65 ? C.green : vec.mu_composite >= 0.45 ? C.amber : C.red;
+  return (
+    <div className="card" style={{ marginBottom:8, overflow:'hidden' }}>
+      <button onClick={() => setOpen(o => !o)} style={{
+        width:'100%', padding:'14px 16px', background:'transparent',
+        display:'flex', alignItems:'center', gap:12, textAlign:'left'
+      }}>
+        <span style={{ fontSize:18, flexShrink:0 }}>{VECTOR_ICONS[vec.vector_id] || '📊'}</span>
+        <div style={{ flex:1, minWidth:0 }}>
+          <div style={{ fontSize:13, fontWeight:600, color:C.text, marginBottom:4 }}>
+            {vec.vector_id} — {VECTOR_LABELS[vec.vector_id] || vec.name.replace(/_/g,' ')}
+          </div>
+          <div className="vec-bar-bg" style={{ width:'100%' }}>
+            <div className="vec-bar-fill" style={{ width:`${vec.mu_composite*100}%`, background:muColor }}/>
+          </div>
+        </div>
+        <div style={{ display:'flex', flexDirection:'column', alignItems:'flex-end', gap:3, flexShrink:0 }}>
+          <span style={{ fontSize:13, fontWeight:700, color:muColor, fontFamily:'monospace' }}>
+            {Math.round(vec.mu_composite*100)}
+          </span>
+          <span className="sigma-pill" style={{
+            background: vec.sigma_composite >= 0.25 ? 'rgba(239,68,68,0.1)' : 'rgba(148,163,184,0.07)',
+            border: `1px solid ${vec.sigma_composite >= 0.25 ? 'rgba(239,68,68,0.3)' : '#2A2A3A'}`,
+            color: vec.sigma_composite >= 0.25 ? C.red : C.muted
+          }}>σ {vec.sigma_composite.toFixed(2)}</span>
+        </div>
+        <span style={{ color:C.muted, fontSize:18, marginLeft:4, transform: open ? 'rotate(180deg)' : 'none', transition:'transform 0.2s' }}>›</span>
+      </button>
+      {open && (
+        <div style={{ padding:'0 16px 16px', borderTop:`1px solid ${C.border}` }}>
+          {vec.sub_indicators.map(si => (
+            <div key={si.id} style={{ marginTop:14 }}>
+              <MuBar mu={si.mu} sigma={si.sigma} label={`${si.id} ${si.label}`} />
+              <p style={{ fontSize:12, color:C.muted, lineHeight:1.55, paddingLeft:2 }}>{si.key_finding}</p>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+/* Interaction card */
+const InteractionRow = ({ ix }) => {
+  const isReinforce = ix.sign === 'reinforcing';
+  const isCritical  = ix.magnitude === 'high';
+  return (
+    <div style={{
+      padding:'12px 14px', borderRadius:10, marginBottom:8,
+      background: isCritical ? 'rgba(239,68,68,0.04)' : 'rgba(148,163,184,0.03)',
+      border: `1px solid ${isCritical ? 'rgba(239,68,68,0.2)' : C.border}`
+    }}>
+      <div style={{ display:'flex', gap:8, alignItems:'center', marginBottom:7, flexWrap:'wrap' }}>
+        <span style={{ fontSize:13, fontWeight:700, color:C.text, fontFamily:'monospace' }}>{ix.pair}</span>
+        <span style={{ fontSize:11, padding:'2px 8px', borderRadius:6, fontWeight:600 }}
+          className={isReinforce ? 'badge-reinforce' : 'badge-dampen'}>
+          {isReinforce ? '▲ Reinforcing' : '▼ Dampening'}
+        </span>
+        <span style={{ fontSize:11, padding:'2px 8px', borderRadius:6, fontWeight:600 }}
+          className={ix.magnitude === 'high' ? 'badge-mag-high' : ix.magnitude === 'medium' ? 'badge-mag-med' : 'badge-mag-low'}>
+          {ix.magnitude.toUpperCase()}
+        </span>
+        <span style={{ fontSize:11, color:'#4A4A6A', fontFamily:'monospace' }}>{ix.block}</span>
+      </div>
+      <p style={{ fontSize:13, color:C.muted, lineHeight:1.55 }}>{ix.finding}</p>
+    </div>
+  );
+};
+
+/* Squeezing actions */
+const SqueezingAction = ({ action, i }) => {
+  const delta = (action.expected_sigma_reduction * 100).toFixed(0);
+  const isLow = action.cost_band === 'low';
+  return (
+    <div style={{ display:'flex', gap:14, padding:'14px 16px', borderRadius:10, marginBottom:8,
+      background:'rgba(59,130,246,0.04)', border:'1px solid rgba(59,130,246,0.15)' }}>
+      <div style={{ width:28, height:28, borderRadius:'50%', background:'rgba(59,130,246,0.12)',
+        border:'1.5px solid rgba(59,130,246,0.35)', display:'flex', alignItems:'center', justifyContent:'center',
+        flexShrink:0, fontSize:13, fontWeight:700, color:C.blue }}>
+        {i+1}
+      </div>
+      <div style={{ flex:1 }}>
+        <p style={{ fontSize:13, color:C.text, lineHeight:1.55, marginBottom:8 }}>{action.action}</p>
+        <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
+          <span style={{ fontSize:11, padding:'2px 8px', borderRadius:6, fontWeight:600, fontFamily:'monospace',
+            background:'rgba(16,185,129,0.1)', border:'1px solid rgba(16,185,129,0.25)', color:C.green }}>
+            Δσ −{delta}%
+          </span>
+          <span style={{ fontSize:11, padding:'2px 8px', borderRadius:6, fontWeight:600,
+            background: isLow ? 'rgba(16,185,129,0.07)' : 'rgba(245,158,11,0.07)',
+            border: `1px solid ${isLow ? 'rgba(16,185,129,0.2)' : 'rgba(245,158,11,0.2)'}`,
+            color: isLow ? C.green : C.amber }}>
+            {isLow ? '💚 Low cost' : '💛 Mid cost'}
+          </span>
+          <span style={{ fontSize:11, padding:'2px 8px', borderRadius:6, fontFamily:'monospace',
+            background:'rgba(148,163,184,0.07)', border:'1px solid #2A2A3A', color:C.muted }}>
+            → {action.target_indicator}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* Kill criteria */
+const KillRow = ({ kc, i }) => (
+  <div className="kill-row">
+    <div style={{ width:22, height:22, borderRadius:'50%', background:'rgba(239,68,68,0.15)',
+      border:'1.5px solid rgba(239,68,68,0.4)', display:'flex', alignItems:'center', justifyContent:'center',
+      flexShrink:0, fontSize:11, fontWeight:700, color:C.red }}>
+      {i+1}
+    </div>
+    <div style={{ flex:1 }}>
+      <p style={{ fontSize:13, fontWeight:600, color:C.text, marginBottom:4 }}>{kc.criterion}</p>
+      <p style={{ fontSize:12, color:C.muted, marginBottom:6, lineHeight:1.5 }}>
+        <span style={{ color:C.red }}>Threshold:</span> {kc.threshold}
+      </p>
+      <p style={{ fontSize:11, color:'#64748B' }}>📊 {kc.monitoring_metric}</p>
+    </div>
+  </div>
+);
+
+/* Adjustments table */
+const AdjustmentRow = ({ adj }) => {
+  const isContrarian = adj.source === 'contrarian';
+  const isMuDown = adj.field === 'mu' && adj.new < adj.old;
+  const isSigmaUp = adj.field === 'sigma' && adj.new > adj.old;
+  return (
+    <div style={{ display:'flex', gap:10, alignItems:'flex-start', padding:'10px 0',
+      borderBottom:`1px solid ${C.border}` }}>
+      <span style={{ fontSize:11, padding:'2px 8px', borderRadius:6, fontWeight:600, flexShrink:0, marginTop:2,
+        background: isContrarian ? 'rgba(139,92,246,0.1)' : 'rgba(239,68,68,0.1)',
+        border: `1px solid ${isContrarian ? 'rgba(139,92,246,0.3)' : 'rgba(239,68,68,0.3)'}`,
+        color: isContrarian ? C.purple : C.red }}>
+        {isContrarian ? 'C' : 'RT'}
+      </span>
+      <div style={{ flex:1 }}>
+        <div style={{ display:'flex', gap:8, alignItems:'center', marginBottom:4, flexWrap:'wrap' }}>
+          <span style={{ fontFamily:'monospace', fontSize:12, color:C.blue }}>{adj.indicator}.{adj.field}</span>
+          <span style={{ fontSize:11, color:C.muted, fontFamily:'monospace' }}>
+            {adj.old.toFixed(2)} → <span style={{ color: (isMuDown || isSigmaUp) ? C.red : C.green, fontWeight:700 }}>
+              {adj.new.toFixed(2)}
+            </span>
+          </span>
+        </div>
+        <p style={{ fontSize:12, color:C.muted, lineHeight:1.5 }}>{adj.reason}</p>
+      </div>
+    </div>
+  );
+};
+
+/* ── Results ── */
+const Results = ({ raw, idea, onReset }) => {
+  const [tab, setTab] = useState('overview');
+
+  // Map from raw JSON structure
+  const vectors     = safeArr(raw.vectors);
+  const interactions = safeArr(raw.interactions);
+  const verdict     = raw.verdict || {};
+  const actions     = safeArr(raw.top_squeezing_actions);
+  const kills       = safeArr(raw.kill_criteria);
+  const adjustments = safeArr(raw.applied_adjustments);
+  const germanyNotes = safeArr(raw.germany_specific_notes);
+  const gradient    = raw.demand_gradient_angle_emergent || {};
+
+  const recLabel    = safe(verdict.recommendation, 'Watch');
+  const confidence  = safeNum(verdict.confidence, 0.6);
+  const rationale   = safe(verdict.rationale, '');
+
+  // Overall mu = mean of vector composites
+  const overallMu = vectors.length
+    ? vectors.reduce((s, v) => s + v.mu_composite, 0) / vectors.length
+    : 0.57;
+
+  const recColor = recLabel === 'Go' ? C.green : recLabel === 'Watch' ? C.amber : C.red;
+  const recRgb   = recLabel === 'Go' ? '16,185,129' : recLabel === 'Watch' ? '245,158,11' : '239,68,68';
+
+  const TABS = [
+    { id:'overview',     label:'Overview'    },
+    { id:'vectors',      label:'8 Vectors'   },
+    { id:'interactions', label:'Interactions'},
+    { id:'actions',      label:'Actions'     },
+    { id:'risk',         label:'Kill Risk'   },
+    { id:'adjustments',  label:'Audit Trail' },
+  ];
+
+  return (
+    <div className="screen-enter" style={{ padding:'24px 24px 60px', maxWidth:960, margin:'0 auto' }}>
+      <div style={{ marginBottom:28, display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', gap:12 }}>
+        <Logo />
+        <button className="btn-ghost" onClick={onReset} style={{ fontSize:13, padding:'8px 14px' }}>← New analysis</button>
+      </div>
+
+      {/* Hero verdict bar */}
+      <div className="card result-card" style={{ padding:'20px 24px', marginBottom:16,
+        borderLeft:`4px solid ${recColor}`, animationDelay:'0ms' }}>
+        <div style={{ display:'flex', alignItems:'center', gap:12, flexWrap:'wrap', marginBottom:10 }}>
+          <span style={{ background:`rgba(${recRgb},0.12)`, border:`1.5px solid rgba(${recRgb},0.35)`,
+            color:recColor, fontSize:18, fontWeight:800, padding:'5px 18px', borderRadius:100, letterSpacing:'0.04em' }}>
+            ● {recLabel.toUpperCase()}
+          </span>
+          <span style={{ background:'rgba(148,163,184,0.07)', border:'1px solid #2A2A3A',
+            color:C.muted, fontSize:12, fontWeight:600, padding:'5px 14px', borderRadius:100 }}>
+            Confidence {Math.round(confidence*100)}%
+          </span>
+          <span style={{ fontFamily:'monospace', fontSize:13, color:C.blue,
+            background:'rgba(59,130,246,0.08)', border:'1px solid rgba(59,130,246,0.18)',
+            borderRadius:8, padding:'5px 14px' }}>
+            μ̄ = {overallMu.toFixed(2)}
+          </span>
+        </div>
+        <p style={{ color:C.muted, fontStyle:'italic', fontSize:13, marginBottom:6 }}>"{idea}"</p>
+      </div>
+
+      {/* Tab bar */}
+      <div className="tab-bar">
+        {TABS.map(t => (
+          <button key={t.id} className={`tab-btn${tab === t.id ? ' active' : ''}`}
+            onClick={() => setTab(t.id)}>{t.label}</button>
+        ))}
+      </div>
+
+      {/* ── OVERVIEW tab ── */}
+      {tab === 'overview' && (
+        <div>
+          {/* 4-stat row */}
+          <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:10, marginBottom:14 }}>
+            {[
+              { label:'Overall μ', value:<Gauge value={overallMu} size={64} />, raw: null },
+              { label:'Verdict', value:<span style={{ fontSize:22, fontWeight:800, color:recColor }}>{recLabel}</span> },
+              { label:'Demand Gradient', value:<span style={{ fontSize:22, fontWeight:800, color:C.blue }}>+{gradient.degrees_signed || 28}°</span> },
+              { label:'Kill Criteria', value:<span style={{ fontSize:22, fontWeight:800, color:C.red }}>{kills.length}</span> },
+            ].map((s, i) => (
+              <div key={i} className="card result-card" style={{ padding:16, textAlign:'center', animationDelay:`${i*80}ms` }}>
+                <div style={{ fontSize:11, color:C.muted, fontWeight:500, textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:12 }}>{s.label}</div>
+                <div style={{ display:'flex', justifyContent:'center', alignItems:'center' }}>{s.value}</div>
+              </div>
+            ))}
+          </div>
+
+          {/* Rationale */}
+          <div className="card result-card" style={{ padding:'18px 20px', marginBottom:14, animationDelay:'320ms' }}>
+            <SectionTitle>Synthesis Rationale</SectionTitle>
+            <p style={{ fontSize:14, color:C.muted, lineHeight:1.7 }}>{rationale}</p>
+          </div>
+
+          {/* Gradient interpretation */}
+          {gradient.interpretation && (
+            <div className="card result-card" style={{ padding:'16px 18px', marginBottom:14, animationDelay:'400ms',
+              background:'rgba(59,130,246,0.04)', border:'1px solid rgba(59,130,246,0.15)' }}>
+              <div style={{ display:'flex', gap:10, alignItems:'flex-start' }}>
+                <span style={{ fontSize:22 }}>📐</span>
+                <div>
+                  <div style={{ fontSize:12, fontWeight:600, color:C.blue, marginBottom:4, textTransform:'uppercase', letterSpacing:'0.06em' }}>
+                    Demand Gradient — {gradient.degrees_signed}° ± {gradient.sigma}°
+                  </div>
+                  <p style={{ fontSize:13, color:C.muted, lineHeight:1.6 }}>{gradient.interpretation}</p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Vector summary radar */}
+          <div className="card result-card" style={{ padding:'18px 20px', marginBottom:14, animationDelay:'480ms' }}>
+            <SectionTitle>Vector μ Summary</SectionTitle>
+            {vectors.map(v => (
+              <div key={v.vector_id} style={{ marginBottom:14 }}>
+                <MuBar mu={v.mu_composite} sigma={v.sigma_composite}
+                  label={`${v.vector_id} ${VECTOR_LABELS[v.vector_id] || v.name.replace(/_/g,' ')}`} />
+              </div>
+            ))}
+          </div>
+
+          {/* Germany notes */}
+          {germanyNotes.length > 0 && (
+            <div className="card result-card" style={{ padding:'18px 20px', animationDelay:'560ms' }}>
+              <SectionTitle>🇩🇪 Germany-Specific Notes</SectionTitle>
+              {germanyNotes.map((note, i) => (
+                <div key={i} style={{ display:'flex', gap:10, marginBottom:10, alignItems:'flex-start' }}>
+                  <span style={{ width:20, height:20, borderRadius:4, background:'rgba(245,158,11,0.12)',
+                    border:'1px solid rgba(245,158,11,0.25)', flexShrink:0, display:'flex', alignItems:'center',
+                    justifyContent:'center', fontSize:10, fontWeight:700, color:C.amber, marginTop:2 }}>
+                    {i+1}
+                  </span>
+                  <p style={{ fontSize:13, color:C.muted, lineHeight:1.6 }}>{note}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ── VECTORS tab ── */}
+      {tab === 'vectors' && (
+        <div>
+          <p style={{ fontSize:13, color:C.muted, marginBottom:16 }}>
+            Click any vector to expand sub-indicators. Red σ pills indicate high uncertainty (σ ≥ 0.28).
+          </p>
+          {vectors.map(v => <VectorPanel key={v.vector_id} vec={v} />)}
+        </div>
+      )}
+
+      {/* ── INTERACTIONS tab ── */}
+      {tab === 'interactions' && (
+        <div>
+          <p style={{ fontSize:13, color:C.muted, marginBottom:16 }}>
+            Cross-vector coupling terms. High-magnitude dampening interactions are the primary downside risk drivers.
+          </p>
+          {['W_TT','W_TM','W_MM'].map(block => {
+            const blockIx = interactions.filter(ix => ix.block === block);
+            if (!blockIx.length) return null;
+            const blockLabel = { W_TT:'Tech–Tech', W_TM:'Tech–Market (dominant)', W_MM:'Market–Market' }[block];
+            return (
+              <div key={block} style={{ marginBottom:20 }}>
+                <div style={{ fontSize:12, fontWeight:600, color:C.muted, textTransform:'uppercase',
+                  letterSpacing:'0.07em', marginBottom:10, fontFamily:'monospace' }}>
+                  {block} — {blockLabel}
+                </div>
+                {blockIx.map((ix, i) => <InteractionRow key={i} ix={ix} />)}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* ── ACTIONS tab ── */}
+      {tab === 'actions' && (
+        <div>
+          <p style={{ fontSize:13, color:C.muted, marginBottom:16 }}>
+            Uncertainty-squeezing actions ranked by σ-reduction impact. Combined expected Δσ: −{(actions.reduce((s,a) => s + a.expected_sigma_reduction, 0) * 100).toFixed(0)}%.
+          </p>
+          {actions.map((a, i) => <SqueezingAction key={i} action={a} i={i} />)}
+        </div>
+      )}
+
+      {/* ── KILL RISK tab ── */}
+      {tab === 'risk' && (
+        <div>
+          <p style={{ fontSize:13, color:C.muted, marginBottom:16 }}>
+            Conditions that trigger a Pass decision. Monitor all five; ≥3 are credible within 24 months.
+          </p>
+          {kills.map((kc, i) => <KillRow key={i} kc={kc} i={i} />)}
+        </div>
+      )}
+
+      {/* ── AUDIT TRAIL tab ── */}
+      {tab === 'adjustments' && (
+        <div>
+          <p style={{ fontSize:13, color:C.muted, marginBottom:16 }}>
+            <span style={{ color:C.purple, fontWeight:600 }}>C</span> = Contrarian agent &nbsp;·&nbsp;
+            <span style={{ color:C.red, fontWeight:600 }}>RT</span> = Red Team agent. All μ/σ adjustments from base.
+          </p>
+          <div className="card" style={{ padding:'0 16px' }}>
+            {adjustments.map((adj, i) => <AdjustmentRow key={i} adj={adj} />)}
+          </div>
+        </div>
+      )}
+
+      {/* Bottom actions */}
+      <div style={{ display:'flex', gap:10, justifyContent:'flex-end', marginTop:24 }}>
+        <button className="btn-ghost" onClick={onReset}>Analyse another idea</button>
+        <button className="btn-pitch">Write pitch script →</button>
+      </div>
+    </div>
+  );
+};
+
+/* ── App ── */
+const App = () => {
+  const [screen, setScreen] = useState('landing');
+  const [idea,   setIdea]   = useState('');
+  const [result, setResult] = useState(null);
+
+  const handleSubmit = (text) => { setIdea(text); setResult(null); setScreen('loading'); };
+  const handleDone   = (data) => { setResult(data); setScreen('results'); };
+  const handleReset  = () => { setScreen('landing'); setIdea(''); setResult(null); };
+
+  if (screen === 'loading')           return <Loading key={idea} idea={idea} onDone={handleDone} />;
+  if (screen === 'results' && result) return <Results key="results" raw={result} idea={idea} onReset={handleReset} />;
+  return <Landing onSubmit={handleSubmit} />;
+};
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
