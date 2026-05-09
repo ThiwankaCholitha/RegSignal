@@ -242,7 +242,6 @@ const STATIC_DATA = {
   "demand_gradient_angle_emergent": {"degrees_signed":28,"sigma":14,"interpretation":"Positive but shallow demand gradient. Structural tailwinds (ESG, policy) point upward, but adoption-velocity and competitive-density vectors flatten the slope. σ of 14° spans range from near-flat (14°) to moderately steep (42°) — sensitivity is high to v4.3 and v6.1 outcomes."}
 };
 
-const EXAMPLES = ['Direct air capture using solid sorbents', 'Green hydrogen via electrolysis', 'Solid-state batteries'];
 
 const STAGES = [
   { icon:'🧠', label:'Idea Parser',        sub:'extracting domain and keywords'        },
@@ -345,9 +344,97 @@ const Dot = ({ status }) => {
 };
 
 /* ── Landing ── */
+const COUNTRIES = [
+  { code:'DE', label:'Germany',        flag:'🇩🇪' },
+  { code:'FR', label:'France',         flag:'🇫🇷' },
+  { code:'NL', label:'Netherlands',    flag:'🇳🇱' },
+  { code:'SE', label:'Sweden',         flag:'🇸🇪' },
+  { code:'US', label:'United States',  flag:'🇺🇸' },
+  { code:'GB', label:'United Kingdom', flag:'🇬🇧' },
+  { code:'JP', label:'Japan',          flag:'🇯🇵' },
+  { code:'CN', label:'China',          flag:'🇨🇳' },
+  { code:'IN', label:'India',          flag:'🇮🇳' },
+  { code:'AU', label:'Australia',      flag:'🇦🇺' },
+];
+
+const INDUSTRIES = [
+  { code:'Energy',        label:'Energy',              icon:'⚡' },
+  { code:'Battery',       label:'Battery & Storage',   icon:'🔋' },
+  { code:'Mobility',      label:'Mobility & Transport', icon:'🚗' },
+  { code:'Manufacturing', label:'Manufacturing',        icon:'🏭' },
+  { code:'Agriculture',   label:'Agriculture & Food',   icon:'🌾' },
+  { code:'Healthcare',    label:'Healthcare & Biotech', icon:'🧬' },
+  { code:'Materials',     label:'Advanced Materials',   icon:'🔬' },
+  { code:'Computing',     label:'Computing & AI',       icon:'💻' },
+  { code:'Construction',  label:'Construction & Built', icon:'🏗️' },
+  { code:'Water',         label:'Water & Waste',        icon:'💧' },
+];
+
+const EXAMPLES = [
+  { name:'Direct air capture', desc:'Solid sorbent-based direct air capture of CO₂ at industrial scale.' },
+  { name:'Green hydrogen', desc:'Green hydrogen production via proton exchange membrane electrolysis powered by renewable energy.' },
+  { name:'Solid-state batteries', desc:'Solid-state lithium batteries using oxide electrolytes for EV and grid storage applications.' },
+];
+
+const DropdownSelect = ({ options, value, onChange, placeholder }) => {
+  const [open, setOpen] = React.useState(false);
+  const ref = React.useRef(null);
+  const selected = options.find(o => o.code === value);
+
+  React.useEffect(() => {
+    const handler = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  return (
+    <div ref={ref} style={{ position:'relative', flex:1 }}>
+      <button onClick={() => setOpen(o => !o)} style={{
+        width:'100%', padding:'11px 14px', borderRadius:10, textAlign:'left',
+        background:'#0E0E18', border:`1px solid ${open ? C.blue : C.border}`,
+        color: selected ? C.text : C.muted, fontSize:14, display:'flex',
+        alignItems:'center', gap:8, justifyContent:'space-between',
+        transition:'border-color 0.15s', cursor:'pointer', fontFamily:'Inter,sans-serif'
+      }}>
+        <span>{selected ? `${selected.flag || selected.icon} ${selected.label}` : placeholder}</span>
+        <span style={{ color:C.muted, fontSize:12, display:'inline-block', transform: open ? 'rotate(180deg)' : 'none', transition:'transform 0.2s' }}>▾</span>
+      </button>
+      {open && (
+        <div style={{ position:'absolute', top:'calc(100% + 6px)', left:0, right:0, zIndex:100,
+          background:'#12121A', border:`1px solid ${C.border}`, borderRadius:10,
+          overflow:'hidden', boxShadow:'0 8px 32px rgba(0,0,0,0.5)', maxHeight:260, overflowY:'auto' }}>
+          {options.map(o => (
+            <button key={o.code} onClick={() => { onChange(o.code); setOpen(false); }} style={{
+              width:'100%', padding:'10px 14px', textAlign:'left', background:'transparent',
+              color: o.code === value ? C.blue : C.text, fontSize:14, cursor:'pointer',
+              display:'flex', alignItems:'center', gap:8, fontFamily:'Inter,sans-serif',
+              borderBottom:`1px solid ${C.border}`, transition:'background 0.1s', border:'none',
+              borderBottom:`1px solid ${C.border}`
+            }}
+            onMouseEnter={e => e.currentTarget.style.background = 'rgba(59,130,246,0.07)'}
+            onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
+              <span>{o.flag || o.icon}</span>
+              <span>{o.label}</span>
+              {o.code === value && <span style={{ marginLeft:'auto', color:C.blue }}>✓</span>}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
 const Landing = ({ onSubmit }) => {
-  const [idea, setIdea] = useState('');
-  const submit = () => { if (idea.trim()) onSubmit(idea.trim()); };
+  const [techName, setTechName] = useState('');
+  const [country,  setCountry]  = useState('DE');
+  const [industry, setIndustry] = useState('Energy');
+
+  const canSubmit = techName.trim();
+  const submit = () => {
+    if (!canSubmit) return;
+    onSubmit({ tech_name: techName.trim(), tech_description: techName.trim(), geography: country, industry });
+  };
+
   return (
     <div className="screen-enter" style={{ minHeight:'100vh', display:'flex', flexDirection:'column', padding:'24px' }}>
       <div><Logo /></div>
@@ -362,16 +449,42 @@ const Landing = ({ onSubmit }) => {
             We check scientific validity&nbsp;+&nbsp;regulatory tailwind to find technologies regulation will force into existence.
           </p>
           <div className="card" style={{ padding:20, animation:'fadeUp 0.5s 0.18s ease both' }}>
-            <textarea rows={3} value={idea} onChange={e => setIdea(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) submit(); }}
-              placeholder="Describe a deep-tech idea e.g. Direct air capture using solid sorbents"
-              style={{ marginBottom:16 }}/>
+
+            <div style={{ marginBottom:14 }}>
+              <label style={{ fontSize:12, fontWeight:600, color:C.muted, textTransform:'uppercase',
+                letterSpacing:'0.06em', display:'block', marginBottom:7 }}>Technology Name</label>
+              <input value={techName} onChange={e => setTechName(e.target.value)}
+                placeholder="e.g. Direct air capture using solid sorbents"
+                style={{ width:'100%', background:'#0E0E18', border:`1px solid ${C.border}`, borderRadius:10,
+                  padding:'11px 14px', color:C.text, fontSize:14, fontFamily:'Inter,sans-serif', outline:'none',
+                  transition:'border-color 0.15s', boxSizing:'border-box' }}
+                onFocus={e => e.target.style.borderColor = C.blue}
+                onBlur={e => e.target.style.borderColor = C.border}
+              />
+            </div>
+
+            <div style={{ display:'flex', gap:10, marginBottom:16 }}>
+              <div style={{ flex:1 }}>
+                <label style={{ fontSize:12, fontWeight:600, color:C.muted, textTransform:'uppercase',
+                  letterSpacing:'0.06em', display:'block', marginBottom:7 }}>Geography</label>
+                <DropdownSelect options={COUNTRIES} value={country} onChange={setCountry} placeholder="Select country" />
+              </div>
+              <div style={{ flex:1 }}>
+                <label style={{ fontSize:12, fontWeight:600, color:C.muted, textTransform:'uppercase',
+                  letterSpacing:'0.06em', display:'block', marginBottom:7 }}>Industry</label>
+                <DropdownSelect options={INDUSTRIES} value={industry} onChange={setIndustry} placeholder="Select industry" />
+              </div>
+            </div>
+
             <div style={{ display:'flex', gap:8, flexWrap:'wrap', marginBottom:20 }}>
               {EXAMPLES.map(ex => (
-                <button key={ex} className="chip" onClick={() => setIdea(ex)}>{ex}</button>
+                <button key={ex.name} className="chip" onClick={() => { setTechName(ex.name); setTechDesc(ex.desc); }}>
+                  {ex.name}
+                </button>
               ))}
             </div>
-            <button className="btn-analyse" onClick={submit} disabled={!idea.trim()}>Analyse Idea →</button>
+
+            <button className="btn-analyse" onClick={submit} disabled={!canSubmit}>Analyse Idea →</button>
           </div>
           <p style={{ color:'#374151', fontSize:12, textAlign:'center', marginTop:16, animation:'fadeUp 0.5s 0.28s ease both' }}>
             Powered by 3 parallel AI agents + Vector 5 regulatory framework
@@ -382,8 +495,9 @@ const Landing = ({ onSubmit }) => {
   );
 };
 
+
 /* ── Loading — now resolves to STATIC_DATA ── */
-const Loading = ({ idea, onDone }) => {
+const Loading = ({ payload, onDone }) => {
   const [statuses, setStatuses] = useState(['pending','pending','pending','pending']);
   const stage3Active = useRef(false);
 
@@ -411,10 +525,10 @@ const Loading = ({ idea, onDone }) => {
 
     const call = async () => {
       try {
-        const res = await fetch('http://65.2.30.243:5678/webhook-test/horizon-assess', {
+        const res = await fetch('http://65.2.30.243:5678/webhook/horizon-assess-1', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ idea }),
+          body: JSON.stringify(payload),
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const text = await res.text();
@@ -425,8 +539,8 @@ const Loading = ({ idea, onDone }) => {
         if (Array.isArray(parsed)) parsed = parsed[0];
         if (!dead) apiData.current = parsed;
       } catch (err) {
-        // Webhook failed — fall back to static data
-        if (!dead) apiData.current = STATIC_DATA;
+
+        if (!dead) apiData.current = { _error: err.message };
       }
 
       const tryFinish = () => {
@@ -442,14 +556,14 @@ const Loading = ({ idea, onDone }) => {
 
     call();
     return () => { dead = true; };
-  }, [idea]);
+  }, [payload]);
 
   return (
     <div className="screen-enter" style={{ minHeight:'100vh', display:'flex', flexDirection:'column',
       alignItems:'center', justifyContent:'center', padding:'24px' }}>
       <div style={{ width:'100%', maxWidth:540 }}>
         <div className="card" style={{ padding:'12px 18px', marginBottom:32 }}>
-          <p style={{ color:C.muted, fontSize:13, fontStyle:'italic', lineHeight:1.55 }}>"{idea}"</p>
+          <p style={{ color:C.muted, fontSize:13, fontStyle:'italic', lineHeight:1.55 }}>"{payload.tech_name}"</p>
         </div>
         <h2 style={{ fontSize:26, fontWeight:700, color:C.text, letterSpacing:'-0.02em', marginBottom:24 }}>
           Analysing<span style={{ animation:'pulse-dot 1s ease infinite', display:'inline-block' }}>...</span>
@@ -855,16 +969,33 @@ const Results = ({ raw, idea, onReset }) => {
 
 /* ── App ── */
 const App = () => {
-  const [screen, setScreen] = useState('landing');
-  const [idea,   setIdea]   = useState('');
-  const [result, setResult] = useState(null);
+  const [screen,  setScreen]  = useState('landing');
+  const [payload, setPayload] = useState(null);
+  const [result,  setResult]  = useState(null);
+  const [error,   setError]   = useState(null);
 
-  const handleSubmit = (text) => { setIdea(text); setResult(null); setScreen('loading'); };
-  const handleDone   = (data) => { setResult(data); setScreen('results'); };
-  const handleReset  = () => { setScreen('landing'); setIdea(''); setResult(null); };
+  const handleSubmit = (p) => { setPayload(p); setResult(null); setError(null); setScreen('loading'); };
+  const handleDone   = (data) => {
+    if (data && data._error) { setError(data._error); setScreen('error'); }
+    else { setResult(data); setScreen('results'); }
+  };
+  const handleReset  = () => { setScreen('landing'); setPayload(null); setResult(null); setError(null); };
 
-  if (screen === 'loading')           return <Loading key={idea} idea={idea} onDone={handleDone} />;
-  if (screen === 'results' && result) return <Results key="results" raw={result} idea={idea} onReset={handleReset} />;
+  if (screen === 'loading' && payload) return <Loading key={payload.tech_name} payload={payload} onDone={handleDone} />;
+  if (screen === 'results' && result)  return <Results key="results" raw={result} idea={payload ? payload.tech_name : ''} onReset={handleReset} />;
+  if (screen === 'error')              return (
+    <div className="screen-enter" style={{ minHeight:'100vh', display:'flex', alignItems:'center', justifyContent:'center', padding:24 }}>
+      <div style={{ textAlign:'center', maxWidth:420 }}>
+        <div style={{ fontSize:44, marginBottom:20 }}>⚠️</div>
+        <h2 style={{ fontSize:22, fontWeight:700, color:C.text, marginBottom:12 }}>Analysis failed</h2>
+        <p style={{ color:C.muted, fontSize:14, lineHeight:1.65, marginBottom:24 }}>Could not reach the analysis service. Check the API is running and try again.</p>
+        {error && <div style={{ background:'rgba(239,68,68,0.07)', border:'1px solid rgba(239,68,68,0.2)', borderRadius:8, padding:'10px 16px', marginBottom:24 }}>
+          <code style={{ color:C.red, fontSize:12 }}>{error}</code>
+        </div>}
+        <button className="btn-analyse" onClick={handleReset} style={{ maxWidth:200 }}>Try again</button>
+      </div>
+    </div>
+  );
   return <Landing onSubmit={handleSubmit} />;
 };
 
